@@ -303,8 +303,7 @@ body {
   margin-bottom: 18px;
 }
 .chart-card canvas {
-  flex: 1;
-  min-height: 220px;
+  max-height: 300px;
 }
 
 /* ── Alerts Table ──────────────────────────────────────────────── */
