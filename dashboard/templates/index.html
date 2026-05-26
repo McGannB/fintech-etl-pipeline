@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FraudLens — Transaction Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+</head>
+<body>
+
+  <!-- ── OFFLINE BANNER ─────────────────────────────────────────── -->
+  <div id="offline-banner" class="offline-banner hidden">
+    ⚠ No database found. Run <code>python etl_pipeline.py</code> first, then refresh.
+  </div>
+
+  <!-- ── SIDEBAR ────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-icon">⬡</span>
+      <span class="logo-text">FraudLens</span>
+    </div>
+
+    <nav class="nav">
+      <a href="#overview"    class="nav-item active" data-section="overview">Overview</a>
+      <a href="#trends"      class="nav-item"        data-section="trends">Trends</a>
+      <a href="#categories"  class="nav-item"        data-section="categories">Categories</a>
+      <a href="#geography"   class="nav-item"        data-section="geography">Geography</a>
+      <a href="#alerts"      class="nav-item"        data-section="alerts">Fraud Alerts</a>
+    </nav>
+
+    <!-- Filters -->
+    <div class="filter-panel">
+      <p class="filter-title">Filters</p>
+
+      <label class="filter-label">Date From</label>
+      <input type="date" id="f-date-from" class="filter-input" />
+
+      <label class="filter-label">Date To</label>
+      <input type="date" id="f-date-to" class="filter-input" />
+
+      <label class="filter-label">Category</label>
+      <select id="f-category" class="filter-input">
+        <option value="all">All Categories</option>
+      </select>
+
+      <label class="filter-label">State</label>
+      <select id="f-state" class="filter-input">
+        <option value="all">All States</option>
+      </select>
+
+      <label class="filter-label toggle-row">
+        <input type="checkbox" id="f-fraud-only" />
+        <span>Fraud transactions only</span>
+      </label>
+
+      <button id="apply-filters" class="btn-apply">Apply Filters</button>
+      <button id="reset-filters" class="btn-reset">Reset</button>
+    </div>
+
+    <div class="sidebar-footer">
+      <span id="last-updated">—</span>
+    </div>
+  </aside>
+
+  <!-- ── MAIN CONTENT ───────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- ── HEADER ─────────────────────────────────────────────── -->
+    <header class="topbar">
+      <div>
+        <h1 class="page-title" id="section-title">Overview</h1>
+        <p class="page-sub">Credit Card Transaction Analytics</p>
+      </div>
+      <div class="topbar-right">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text" class="status-text">Connecting…</span>
+      </div>
+    </header>
+
+    <!-- ══ SECTION: OVERVIEW ════════════════════════════════════ -->
+    <section id="section-overview" class="section active">
+
+      <!-- KPI cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Transactions</span>
+          <span class="kpi-value" id="kpi-total">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Volume</span>
+          <span class="kpi-value" id="kpi-volume">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Avg Transaction</span>
+          <span class="kpi-value" id="kpi-avg">—</span>
+        </div>
+        <div class="kpi-card kpi-card--alert">
+          <span class="kpi-label">Fraud Rate</span>
+          <span class="kpi-value" id="kpi-fraud-rate">—</span>
+        </div>
+        <div class="kpi-card kpi-card--alert">
+          <span class="kpi-label">Fraud Count</span>
+          <span class="kpi-value" id="kpi-fraud-count">—</span>
+        </div>
+        <div class="kpi-card kpi-card--alert">
+          <span class="kpi-label">Fraud Volume</span>
+          <span class="kpi-value" id="kpi-fraud-vol">—</span>
+        </div>
+      </div>
+
+      <!-- Quick charts row -->
+      <div class="chart-row">
+        <div class="chart-card chart-card--wide">
+          <p class="chart-title">Daily Transaction Volume</p>
+          <canvas id="chart-daily-volume"></canvas>
+        </div>
+        <div class="chart-card">
+          <p class="chart-title">Amount Buckets</p>
+          <canvas id="chart-amount-bucket"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SECTION: TRENDS ══════════════════════════════════════ -->
+    <section id="section-trends" class="section">
+      <div class="chart-row">
+        <div class="chart-card chart-card--wide">
+          <p class="chart-title">Daily Fraud Rate (%)</p>
+          <canvas id="chart-fraud-rate"></canvas>
+        </div>
+      </div>
+      <div class="chart-row">
+        <div class="chart-card chart-card--wide">
+          <p class="chart-title">Fraud Count by Hour of Day</p>
+          <canvas id="chart-hourly"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SECTION: CATEGORIES ══════════════════════════════════ -->
+    <section id="section-categories" class="section">
+      <div class="chart-row">
+        <div class="chart-card chart-card--wide">
+          <p class="chart-title">Fraud Rate by Merchant Category (%)</p>
+          <canvas id="chart-categories"></canvas>
+        </div>
+        <div class="chart-card">
+          <p class="chart-title">Transaction Share by Category</p>
+          <canvas id="chart-cat-pie"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SECTION: GEOGRAPHY ═══════════════════════════════════ -->
+    <section id="section-geography" class="section">
+      <div class="chart-row">
+        <div class="chart-card chart-card--wide">
+          <p class="chart-title">Top 15 States by Fraud Count</p>
+          <canvas id="chart-states"></canvas>
+        </div>
+        <div class="chart-card">
+          <p class="chart-title">Fraud Rate by State (%)</p>
+          <canvas id="chart-state-rate"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SECTION: ALERTS ══════════════════════════════════════ -->
+    <section id="section-alerts" class="section">
+      <div class="alerts-header">
+        <p class="chart-title">Recent Fraudulent Transactions</p>
+        <span class="alerts-count" id="alerts-count">—</span>
+      </div>
+      <div class="table-wrap">
+        <table class="fraud-table" id="fraud-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Hour</th>
+              <th>Merchant</th>
+              <th>Category</th>
+              <th>Amount</th>
+              <th>State</th>
+              <th>Card</th>
+            </tr>
+          </thead>
+          <tbody id="fraud-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
