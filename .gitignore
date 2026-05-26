@@ -1,0 +1,3 @@
+data/fraudTrain.csv
+data/fraudTest.csv
+outputs/
